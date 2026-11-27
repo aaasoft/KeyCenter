@@ -82,10 +82,9 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    return ExecuteFunctions(
-                        ()=>ExecuteWmicCommand("cpu get ProcessorId"),
-                        ()=>ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_Processor | Select-Object ProcessorId")                        
-                    );
+                    if (OperatingSystem.IsWindowsVersionAtLeast(10, 0))
+                        return ExecuteFunctions(() => ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_Processor | Select-Object ProcessorId"));
+                    return ExecuteFunctions(() => ExecuteWmicCommand("cpu get ProcessorId"));
                 }
                 else
                 {
@@ -118,10 +117,9 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    return ExecuteFunctions(
-                        ()=>ExecuteWmicCommand("baseboard get SerialNumber"),
-                        ()=>ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_BaseBoard | Select-Object SerialNumber")
-                    );
+                    if (OperatingSystem.IsWindowsVersionAtLeast(10, 0))
+                        return ExecuteFunctions(() => ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_BaseBoard | Select-Object SerialNumber"));
+                    return ExecuteFunctions(() => ExecuteWmicCommand("baseboard get SerialNumber"));
                 }
                 else
                 {
@@ -140,10 +138,9 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    return ExecuteFunctions(
-                        ()=>ExecuteWmicCommand("diskdrive get SerialNumber"),
-                        ()=>ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_DiskDrive | Select-Object SerialNumber")
-                    );
+                    if (OperatingSystem.IsWindowsVersionAtLeast(10, 0))
+                        return ExecuteFunctions(() => ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_DiskDrive | Select-Object SerialNumber"));
+                    return ExecuteFunctions(() => ExecuteWmicCommand("diskdrive get SerialNumber"));
                 }
                 else
                 {
