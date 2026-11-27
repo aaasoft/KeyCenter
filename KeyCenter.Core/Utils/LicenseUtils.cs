@@ -43,12 +43,17 @@ namespace KeyCenter.Core.Utils
 
         private static string ExecutePowerShellCommand(string cmd)
         {
-            var ret = PowerShellProcessContext.ExecuteCommand(cmd);
-            if (ret.ExitCode == 0)
+            using (var powerShellCommandContext = new PowerShellCommandContext())
             {
-                var lines = ret.Output.Split(Environment.NewLine);
-                if (lines.Length >= 3)
-                    return string.Join(',', lines.Skip(2));
+                powerShellCommandContext.Open();
+                var ret = powerShellCommandContext.ExecuteCommand(cmd, true);
+                powerShellCommandContext.Close();
+                if (ret.ExitCode == 0)
+                {
+                    var lines = ret.Output;
+                    if (lines.Length >= 3)
+                        return string.Join(',', lines.Skip(2));
+                }
             }
             return null;
         }
