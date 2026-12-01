@@ -1,7 +1,7 @@
-﻿using System.Net.NetworkInformation;
+﻿using System.Diagnostics;
+using System.Management;
+using System.Net.NetworkInformation;
 using System.Text;
-using Quick.Shell.PowerShell;
-using Quick.Shell.Utils;
 
 namespace KeyCenter.Core.Utils
 {
@@ -18,60 +18,6 @@ namespace KeyCenter.Core.Utils
             "VirtualBox","VMware","Virtual","Bluetooth","Mobile","Xiaomi"
         };
 
-        private static string GetWmicProgramPath()
-        {
-            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "wbem", "WMIC.exe");
-            if (File.Exists(path))
-                return path;
-            return null;
-        }
-
-        private static string ExecuteWmicCommand(string cmd)
-        {
-            var wmicProgramPath = GetWmicProgramPath();
-            if (string.IsNullOrEmpty(wmicProgramPath))
-                return null;
-            var ret = ProcessUtils.ExecuteShell($"{wmicProgramPath} {cmd}");
-            if (ret.ExitCode == 0)
-            {
-                var lines = ret.Output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-                if (lines.Length >= 2)
-                    return string.Join(',', lines.Skip(1));
-            }
-            return null;
-        }
-
-        private static string ExecutePowerShellCommand(string cmd)
-        {
-            using (var powerShellCommandContext = new PowerShellCommandContext())
-            {
-                powerShellCommandContext.Open();
-                var ret = powerShellCommandContext.ExecuteCommand(cmd, true);
-                powerShellCommandContext.Close();
-                if (ret.ExitCode == 0)
-                {
-                    var lines = ret.Output;
-                    if (lines.Length >= 3)
-                        return string.Join(',', lines.Skip(2));
-                }
-            }
-            return null;
-        }
-
-        private static string ExecuteFunctions(params Func<string>[] funcs)
-        {
-            if (funcs == null)
-                return null;
-            foreach (var func in funcs)
-            {
-                var ret = func();
-                if (string.IsNullOrEmpty(ret))
-                    continue;
-                return ret;
-            }
-            return null;
-        }
-
         /// <summary>
         /// 获取CPU序列号
         /// </summary>
@@ -82,9 +28,9 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    if (OperatingSystem.IsWindowsVersionAtLeast(10, 0))
-                        return ExecuteFunctions(() => ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_Processor | Select-Object ProcessorId"));
-                    return ExecuteFunctions(() => ExecuteWmicCommand("cpu get ProcessorId"));
+                    var managementClass = new ManagementClass("Win32_Processor");
+                    foreach (var managementObject in managementClass.GetInstances())
+                        return managementObject["ProcessorId"]?.ToString();
                 }
                 else
                 {
@@ -117,9 +63,9 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    if (OperatingSystem.IsWindowsVersionAtLeast(10, 0))
-                        return ExecuteFunctions(() => ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_BaseBoard | Select-Object SerialNumber"));
-                    return ExecuteFunctions(() => ExecuteWmicCommand("baseboard get SerialNumber"));
+                    var managementClass = new ManagementClass("Win32_BaseBoard");
+                    foreach (var managementObject in managementClass.GetInstances())
+                        return managementObject["SerialNumber"]?.ToString();
                 }
                 else
                 {
@@ -138,16 +84,26 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    if (OperatingSystem.IsWindowsVersionAtLeast(10, 0))
-                        return ExecuteFunctions(() => ExecutePowerShellCommand("Get-CimInstance -ClassName Win32_DiskDrive | Select-Object SerialNumber"));
-                    return ExecuteFunctions(() => ExecuteWmicCommand("diskdrive get SerialNumber"));
+                    var managementClass = new ManagementClass("Win32_DiskDrive");
+                    foreach (var managementObject in managementClass.GetInstances())
+                        return managementObject["SerialNumber"]?.ToString();
                 }
                 else
                 {
-                    var ret = ProcessUtils.ExecuteShell("lsblk -d -o SERIAL");
-                    if (ret.ExitCode == 0)
+                    var psi = new ProcessStartInfo("lsblk", "-d -o SERIAL")
                     {
-                        var lines = ret.Output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+                        CreateNoWindow = true,
+                        UseShellExecute = false,
+                        RedirectStandardInput = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+                    var process = Process.Start(psi);
+                    process.WaitForExit();
+                    if (process.ExitCode == 0)
+                    {
+                        var output = process.StandardOutput.ReadToEnd();
+                        var lines = output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
                         if (lines.Length >= 2)
                             return string.Join(',', lines.Skip(1));
                     }
@@ -189,7 +145,7 @@ namespace KeyCenter.Core.Utils
                         continue;
                     if (ni.GetPhysicalAddress() == PhysicalAddress.None)
                         continue;
-                    String macAddress = ni.GetPhysicalAddress().ToString();
+                    var macAddress = ni.GetPhysicalAddress().ToString();
                     sb.Append(macAddress + "->" + ni.Description + ";");
                 }
                 list.Add(sb.ToString());
