@@ -29,10 +29,10 @@ namespace KeyCenter.Core.Utils
         private static string ExecuteWmicCommand(string cmd)
         {
             var wmicProgramPath = GetWmicProgramPath();
-            if(string.IsNullOrEmpty(wmicProgramPath))
+            if (string.IsNullOrEmpty(wmicProgramPath))
                 return null;
             var ret = ProcessUtils.ExecuteShell($"{wmicProgramPath} {cmd}");
-            if(ret.ExitCode==0)
+            if (ret.ExitCode == 0)
             {
                 var lines = ret.Output.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
                 if (lines.Length >= 2)
@@ -156,7 +156,7 @@ namespace KeyCenter.Core.Utils
             catch { }
             return null;
         }
-        
+
         public static string GetSysInfo()
         {
             var list = new List<string>();
@@ -197,6 +197,7 @@ namespace KeyCenter.Core.Utils
             return string.Join(Environment.NewLine, list);
         }
 
+        private static string machineId;
         /// <summary>
         /// 获取机器码
         /// </summary>
@@ -204,10 +205,14 @@ namespace KeyCenter.Core.Utils
         /// <exception cref="ApplicationException"></exception>
         public static string GetMachineId()
         {
-            var text = GetSysInfo();
-            if (string.IsNullOrEmpty(text))
-                throw new ApplicationException("Cann't found any hardware info.");
-            return Md5Utils.ComputeMD5Hash(text);
+            if (string.IsNullOrEmpty(machineId))
+            {
+                var text = GetSysInfo();
+                if (string.IsNullOrEmpty(text))
+                    throw new ApplicationException("Cann't found any hardware info.");
+                machineId = Md5Utils.ComputeMD5Hash(text);
+            }
+            return machineId;
         }
 
         /// <summary>
