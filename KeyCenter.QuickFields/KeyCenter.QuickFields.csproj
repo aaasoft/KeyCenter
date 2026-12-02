@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+		<Description>授权中心Quick.Fields支持</Description>
+		<Version>2026.12.1</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Quick.Fields" Version="2026.10.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KeyCenter.Core\KeyCenter.Core.csproj" />
+  </ItemGroup>
+
+</Project>
