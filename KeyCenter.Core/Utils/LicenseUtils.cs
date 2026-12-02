@@ -1,22 +1,35 @@
 ﻿using System.Diagnostics;
 using System.Management;
 using System.Net.NetworkInformation;
+using System.Runtime.Versioning;
 using System.Text;
 
 namespace KeyCenter.Core.Utils
 {
     public class LicenseUtils
     {
-        private static string[] ignoreNetworkInterfaceDescriptionPrefixs = new[]
-                {
-            "docker",
-            "veth"
-        };
+        private static string[] ignoreNetworkInterfaceDescriptionPrefixs = ["docker", "veth"];
+        private static string[] ignoreNetworkInterfaceDescriptions = ["VirtualBox", "VMware", "Virtual", "Bluetooth", "Mobile", "Xiaomi"];
 
-        private static string[] ignoreNetworkInterfaceDescriptions = new[]
+        [SupportedOSPlatform("windows")]
+        private static string QueryWmi(string path, string property)
         {
-            "VirtualBox","VMware","Virtual","Bluetooth","Mobile","Xiaomi"
-        };
+            var list = new List<string>();
+            using (var managementClass = new ManagementClass(path))
+            {
+                foreach (var managementObject in managementClass.GetInstances())
+                {
+                    using (managementObject)
+                    {
+                        var v = managementObject[property]?.ToString();
+                        if (string.IsNullOrEmpty(v))
+                            continue;
+                        list.Add(v);
+                    }
+                }
+            }
+            return string.Join(',', list);
+        }
 
         /// <summary>
         /// 获取CPU序列号
@@ -28,9 +41,7 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    var managementClass = new ManagementClass("Win32_Processor");
-                    foreach (var managementObject in managementClass.GetInstances())
-                        return managementObject["ProcessorId"]?.ToString();
+                    return QueryWmi("Win32_Processor","ProcessorId");
                 }
                 else
                 {
@@ -63,9 +74,7 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    var managementClass = new ManagementClass("Win32_BaseBoard");
-                    foreach (var managementObject in managementClass.GetInstances())
-                        return managementObject["SerialNumber"]?.ToString();
+                    return QueryWmi("Win32_BaseBoard","SerialNumber");
                 }
                 else
                 {
@@ -84,9 +93,7 @@ namespace KeyCenter.Core.Utils
             {
                 if (OperatingSystem.IsWindows())
                 {
-                    var managementClass = new ManagementClass("Win32_DiskDrive");
-                    foreach (var managementObject in managementClass.GetInstances())
-                        return managementObject["SerialNumber"]?.ToString();
+                    return QueryWmi("Win32_DiskDrive","SerialNumber");
                 }
                 else
                 {
