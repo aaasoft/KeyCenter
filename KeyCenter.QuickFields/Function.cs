@@ -18,18 +18,8 @@ public class Function
             setLicense(licenseCode);
             if (request.IsFieldIdsMatch(groupKey, BTN_CHECK_LICENSE))
             {
-                DateTime licenseExpireTime = default;
-                var checkRet = LicenseUtils.VerifyKey(productName, licenseCode, publicKey, ref licenseExpireTime);
-                if (checkRet)
-                    list.Add(
-                        new()
-                        {
-                            Type = FieldType.MessageBox,
-                            Name = "验证",
-                            Description = $"授权码有效，有效期至[{licenseExpireTime.ToString("yyyy-MM-dd HH:mm:ss")}]",
-                        }
-                    );
-                else
+                if (string.IsNullOrEmpty(licenseCode))
+                {
                     list.Add(
                         new()
                         {
@@ -38,6 +28,45 @@ public class Function
                             Description = $"授权码无效!",
                         }
                     );
+                }
+                else
+                {
+                    //如果是查看硬件信息
+                    if (licenseCode == "hwinfo")
+                    {
+                        list.Add(
+                            new()
+                            {
+                                Type = FieldType.MessageBox,
+                                Name = "硬件信息",
+                                Description = LicenseUtils.GetHardwareInfo(),
+                            }
+                        );
+                    }
+                    else
+                    {
+                        DateTime licenseExpireTime = default;
+                        var checkRet = LicenseUtils.VerifyKey(productName, licenseCode, publicKey, ref licenseExpireTime);
+                        if (checkRet)
+                            list.Add(
+                                new()
+                                {
+                                    Type = FieldType.MessageBox,
+                                    Name = "验证",
+                                    Description = $"授权码有效，有效期至[{licenseExpireTime.ToString("yyyy-MM-dd HH:mm:ss")}]",
+                                }
+                            );
+                        else
+                            list.Add(
+                                new()
+                                {
+                                    Type = FieldType.MessageBox,
+                                    Name = "验证",
+                                    Description = $"授权码无效!",
+                                }
+                            );
+                    }
+                }
             }
             else if (request.IsFieldIdsMatch(groupKey, BTN_UPDATE_LICENSE))
             {

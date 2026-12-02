@@ -120,7 +120,7 @@ namespace KeyCenter.Core.Utils
             return null;
         }
 
-        public static string GetSysInfo()
+        public static string GetHardwareInfo()
         {
             var list = new List<string>();
             //CPU序列号
@@ -170,7 +170,7 @@ namespace KeyCenter.Core.Utils
         {
             if (string.IsNullOrEmpty(machineId))
             {
-                var text = GetSysInfo();
+                var text = GetHardwareInfo();
                 if (string.IsNullOrEmpty(text))
                     throw new ApplicationException("Cann't found any hardware info.");
                 machineId = Md5Utils.ComputeMD5Hash(text);
